@@ -1,0 +1,128 @@
+name: CI
+
+# words.tsv を確かめ、sanmi の辞書ビルダーで sanmi-dict.dict を作る.
+# main に words.tsv の変更が入ると、同じ内容でリリースも作る (publish).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "いまの main をリリースする"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: words.tsv の形式
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/validate.py words.tsv
+
+  build:
+    name: 辞書を作る (Mozc / SudachiDict にある項目は落とす)
+    runs-on: ubuntu-latest
+    needs: validate
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: cympfh/sanmi
+          ref: main
+          path: sanmi
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Cache SudachiDict sources
+        uses: actions/cache@v6
+        with:
+          path: sanmi/target/sudachi-*/*.zip
+          key: sudachi-${{ hashFiles('sanmi/tools/sudachi_version.txt') }}
+      - name: Mozc 辞書と追加辞書 (SudachiDict) を作る
+        working-directory: sanmi
+        run: tools/build_ja_extra_dict.sh
+      - name: sanmi-dictgen を作る
+        working-directory: sanmi
+        run: cargo build --release -p sanmi-dictgen
+      - name: Mozc / SudachiDict にすでにある項目がないか確かめる
+        run: |
+          sanmi/target/release/sanmi-dictgen --ja-words-check -i words.tsv \
+            --main sanmi/target/dict/sanmi.dict \
+            --extra sanmi/target/dict/sanmi-ja-extra.dict --strict
+      - name: 版を決める
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          day=$(date -u +%Y%m%d)
+          version=$day
+          n=2
+          while gh release view "v$version" >/dev/null 2>&1; do
+            version=$day.$n
+            n=$((n + 1))
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: sanmi-dict.dict を作る
+        run: |
+          mkdir -p out
+          MOZC=$(ls -d sanmi/target/mozc-*)
+          sanmi/target/release/sanmi-dictgen --ja-words -i words.tsv --mozc "$MOZC" \
+            --main sanmi/target/dict/sanmi.dict \
+            --meta "version=${{ steps.version.outputs.version }}" \
+            --meta "sanmi=$(git -C sanmi rev-parse --short HEAD)" \
+            -o out/sanmi-dict.dict
+          (cd out && sha256sum sanmi-dict.dict > sanmi-dict.dict.sha256)
+          python3 scripts/manifest.py "${{ steps.version.outputs.version }}" out/sanmi-dict.dict words.tsv > out/manifest.json
+          cp LICENSE out/LICENSE
+          cat out/manifest.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sanmi-dict
+          path: out/
+          if-no-files-found: error
+
+  publish:
+    name: リリース
+    runs-on: ubuntu-latest
+    needs: build
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish)
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/download-artifact@v8
+        with:
+          name: sanmi-dict
+          path: out
+      - name: words.tsv が変わっていなければ何もしない
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || ! git rev-parse HEAD^ >/dev/null 2>&1 \
+             || ! git diff --quiet HEAD^ HEAD -- words.tsv scripts/manifest.py .github/workflows/ci.yml; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: リリースを作る
+        if: steps.changed.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c "import json;print(json.load(open('out/manifest.json'))['version'])")
+          entries=$(python3 -c "import json;print(json.load(open('out/manifest.json'))['entries'])")
+          # 版は build で決めたもの. 同じ版が先にできていたら作らない.
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version はもうあります"; exit 0
+          fi
+          # 下書きに全部置いてから公開する (古い辞書と新しい .sha256 の組を見せない).
+          gh release create "v$version" --draft --title "sanmi-dict $version" \
+            --notes "sanmi 用の自分用の単語表 (${entries} 項目, CC0-1.0). 設定画面の「辞書を更新」はここから取ります." \
+            --target "$GITHUB_SHA" \
+            out/sanmi-dict.dict out/sanmi-dict.dict.sha256 out/manifest.json out/LICENSE
+          gh release edit "v$version" --draft=false --latest

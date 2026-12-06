@@ -1,0 +1,68 @@
+# sanmi-dict: 手で書く単語表. Mozc の辞書にも SudachiDict の追加辞書にもない語だけを置く.
+# 形式: 読み(ひらがな) TAB 表記 [TAB メモ]. # で始まる行はコメント. 読み, 表記の順に並べる.
+# すでに Mozc / SudachiDict にある語は CI が落とす (scripts/check-gaps.sh).
+あぱっち	Apache
+あんしぶる	Ansible
+あんそろぴっく	Anthropic
+あーちりなっくす	Arch Linux
+うぶんつ	Ubuntu
+えいちてぃーてぃーぴー	HTTP
+えいちてぃーてぃーぴーえす	HTTPS
+えすえすえいち	SSH
+えすきゅーらいと	SQLite
+えすれぃぷ	SRE
+えっくすえーあい	xAI
+えぬじんくす	Nginx
+えむえるおぷす	MLOps
+えむしーぴー	MCP
+えるえるえむ	LLM
+えるえるえむおぷす	LLMOps
+えんばぐ	エンバグ
+えーぴーあい	API
+おーぷんえーあい	OpenAI
+きゅーばねてぃす	Kubernetes
+ぎっとはぶ	GitHub
+ぎっとはぶあくしょんず	GitHub Actions
+ぎっとらぶ	GitLab
+くろーど	Claude
+ぐらふぁな	Grafana
+ぐろっく	Grok
+ことりん	Kotlin
+ごーらん	Golang
+しーあいしーでぃー	CI/CD
+じぇみに	Gemini
+じゃばすくりぷと	JavaScript
+じゃんご	Django
+すうぃふと	Swift
+すていぶるでぃふゅーじょん	Stable Diffusion
+すとりーむでっくす	Stream Deck
+ずーむ	Zoom
+たいぷすくりぷと	TypeScript
+てらふぉーむ	Terraform
+てんそるふろー	TensorFlow
+でびあん	Debian
+でゔおぷす	DevOps
+どっかー	Docker
+どっかーこんぽーず	Docker Compose
+にっくす	Nix
+ねおぶいむ	Neovim
+ねくすとじぇいえす	Next.js
+ぱいそん	Python
+ぱいとーち	PyTorch
+ぱわーしぇる	PowerShell
+ひゅーじんぐふぇいす	Hugging Face
+ふぁすとえーぴーあい	FastAPI
+ふらすく	Flask
+ぶいえすこーど	VS Code
+ぶいちゃっと	VRChat
+ぶいむ	Vim
+ぶいゆーじぇいえす	Vue.js
+ぷろめてうす	Prometheus
+べきとうせい	冪等性
+ぽすとぐれす	PostgreSQL
+ゆーあーるえる	URL
+らぐ	RAG
+らすと	Rust
+りあくと	React
+れでぃす	Redis
+わーくつりー	worktree
