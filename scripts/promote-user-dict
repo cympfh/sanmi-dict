@@ -5,13 +5,16 @@ r"""sanmi のユーザー辞書 (Ctrl+R で登録した単語) を words.tsv に
 まだない項目を足して、並べ直して書く。足した語のコストは --cost (初期値 5000)。
 そのあと git で差分を見てプルリクエストにする。
 
+sanmi の設定画面「ユーザー辞書」の「書き出し」や「クリップボードにコピー」で
+出る words.tsv 形式のファイルもそのまま渡せます。
+
 使い方:
-  scripts/promote-user-dict [options] [user_dict.tsv]
+  scripts/promote-user-dict [options] [user_dict.tsv | sanmi-user-words.tsv]
     --words PATH   足す先 (初期値: words.tsv)
     --cost N       足す語のコスト (初期値: 5000)
     --dry-run      書かずに、足す項目だけ表示する
 
-user_dict.tsv の初期値は %APPDATA%\sanmi\user_dict.tsv。
+入力の初期値は %APPDATA%\sanmi\user_dict.tsv。
 読みがひらがなでない語は、words.tsv の決まりに合わないので足さない。
 """
 import argparse
@@ -45,15 +48,28 @@ def read_words(path):
 
 
 def read_user_dict(path):
+    """user_dict.tsv か, 設定画面の書き出し (words.tsv 形式) から (読み, 表記) を返す."""
     out = []
-    with open(path, encoding="utf-8") as f:
-        for n, line in enumerate(f):
-            line = line.rstrip("\r\n")
-            if n == 0 and line.startswith("sanmi-user-dict"):
-                continue
-            cols = line.split("\t")
+    native = False
+    with open(path, encoding="utf-8-sig") as f:
+        text = f.read()
+    for n, line in enumerate(text.split("\n")):
+        line = line.rstrip("\r")
+        if n == 0 and line.startswith("sanmi-user-dict"):
+            native = True
+            continue
+        if not line.strip() or line.startswith("#"):
+            continue
+        cols = line.split("\t")
+        if native:
             if len(cols) >= 3 and cols[0] == "j":
                 out.append((cols[1], cols[2]))
+            continue
+        # words.tsv / 設定画面の書き出し: 読み TAB 表記 ...
+        if len(cols) >= 2 and is_hiragana(cols[0]):
+            out.append((cols[0], cols[1]))
+        elif len(cols) >= 3 and cols[0] == "j":
+            out.append((cols[1], cols[2]))
     return out
 
 

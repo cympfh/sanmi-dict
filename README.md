@@ -30,14 +30,17 @@ sanmi の設定画面の「辞書を更新」を押すと、最新のリリー�
 
 ### Ctrl+R で登録した語をまとめて足す
 
-sanmi のユーザー辞書（`%APPDATA%\sanmi\user_dict.tsv`）にためた語は、`scripts/promote-user-dict` で `words.tsv` に移せます。
+sanmi の設定画面「ユーザー辞書」の「書き出し」は、日本語の語をこの `words.tsv` と同じ形式（UTF-8、改行は LF、(読み, 表記) の順。コストは書かないので、足すと 5000 になります）で出します。「クリップボードにコピー」は、その行だけをコピーします。`words.tsv` に貼ったあとは、並び順を直す必要があるので、次のスクリプトに通すか、`python3 scripts/validate.py` で確かめて並べ直してください。
+
+ユーザー辞書そのもの（`%APPDATA%\sanmi\user_dict.tsv`）や、設定画面の書き出しファイルは、`scripts/promote-user-dict` で `words.tsv` に移せます。
 
 ```
 python3 scripts/promote-user-dict --dry-run   # 足す語だけ表示する
 python3 scripts/promote-user-dict             # words.tsv に足して並べ直す
+python3 scripts/promote-user-dict path/to/sanmi-user-words.tsv
 ```
 
-- 日本語（`j`）の語だけを取り出し、`words.tsv` にまだない語を足します。足した語のコストは `--cost`（初期値 5000）です。
+- 日本語の語だけを取り出し、`words.tsv` にまだない語を足します。足した語のコストは `--cost`（初期値 5000）です。
 - 読みがひらがなでない語は、形式に合わないので足しません。
 - 書いたあとは `git diff` で確かめて、プルリクエストにします。
 
