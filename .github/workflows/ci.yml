@@ -1,6 +1,7 @@
 name: CI
 
-# words.tsv の形式を確かめ、sanmi の辞書ビルダー (sanmi-dictgen) で sanmi-dict.dict を作る.
+# words.tsv の形式を確かめ、sanmi の辞書ビルダー (sanmi-dictgen) で
+# sanmi-dict.dict (日本語), sanmi-dict-zh.dict (中国語), sanmi-dict-en.dict (英語) を作る.
 # main に words.tsv の変更が入ると、同じ内容でリリースも作る (publish).
 
 on:
@@ -61,16 +62,16 @@ jobs:
             n=$((n + 1))
           done
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: sanmi-dict.dict を作る
+      - name: 辞書 (日本語・中国語・英語) を作る
         run: |
           mkdir -p out
-          sanmi/target/release/sanmi-dictgen --ja-words -i words.tsv \
+          sanmi/target/release/sanmi-dictgen --words -i words.tsv \
             --main base/sanmi.dict \
             --meta "version=${{ steps.version.outputs.version }}" \
             --meta "sanmi=$(git -C sanmi rev-parse --short HEAD)" \
             -o out/sanmi-dict.dict
-          (cd out && sha256sum sanmi-dict.dict > sanmi-dict.dict.sha256)
-          python3 scripts/manifest.py "${{ steps.version.outputs.version }}" out/sanmi-dict.dict words.tsv > out/manifest.json
+          (cd out && for f in sanmi-dict.dict sanmi-dict-zh.dict sanmi-dict-en.dict; do sha256sum "$f" > "$f.sha256"; done)
+          python3 scripts/manifest.py "${{ steps.version.outputs.version }}" out words.tsv > out/manifest.json
           cp LICENSE out/LICENSE
           cat out/manifest.json
       - uses: actions/upload-artifact@v7
@@ -109,14 +110,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(python3 -c "import json;print(json.load(open('out/manifest.json'))['version'])")
-          entries=$(python3 -c "import json;print(json.load(open('out/manifest.json'))['entries'])")
+          entries=$(python3 -c "import json;m=json.load(open('out/manifest.json'));print(m['total_entries'])")
+          detail=$(python3 -c "import json;m=json.load(open('out/manifest.json'));print(', '.join(f['lang']+' '+str(f['entries']) for f in m['files']))")
           # 版は build で決めたもの. 同じ版が先にできていたら作らない.
           if gh release view "v$version" >/dev/null 2>&1; then
             echo "v$version はもうあります"; exit 0
           fi
           # 下書きに全部置いてから公開する (古い辞書と新しい .sha256 の組を見せない).
           gh release create "v$version" --draft --title "sanmi-dict $version" \
-            --notes "sanmi 用の自分用の単語表 (${entries} 項目, CC0-1.0). 設定画面の「辞書を更新」はここから取ります." \
+            --notes "sanmi 用の自分用の単語表 (日本語・中国語・英語, ${entries} 項目: ${detail}, CC0-1.0). 設定画面の「辞書を更新」はここから取ります." \
             --target "$GITHUB_SHA" \
-            out/sanmi-dict.dict out/sanmi-dict.dict.sha256 out/manifest.json out/LICENSE
+            out/sanmi-dict.dict out/sanmi-dict.dict.sha256 \
+            out/sanmi-dict-zh.dict out/sanmi-dict-zh.dict.sha256 \
+            out/sanmi-dict-en.dict out/sanmi-dict-en.dict.sha256 \
+            out/manifest.json out/LICENSE
           gh release edit "v$version" --draft=false --latest
