@@ -1,33 +1,64 @@
 #!/usr/bin/env python3
 r"""sanmi のユーザー辞書 (Ctrl+R で登録した単語) を words.tsv に足す.
 
-%APPDATA%\sanmi\user_dict.tsv から日本語 (j) の単語を取り出し、words.tsv に
-まだない項目を足して、並べ直して書く。足した語のコストは --cost (初期値 5000)。
-そのあと git で差分を見てプルリクエストにする。
+%APPDATA%\sanmi\user_dict.tsv の単語 (日本語・中国語・英語) を取り出し、
+words.tsv にまだない項目を足して、(言語, 読み, 表記) の順に並べ直して書く。
+足した語のコストは --cost (初期値 5000)。そのあと git で差分を見て
+プルリクエストにする。
 
-sanmi の設定画面「ユーザー辞書」の「書き出し」や「クリップボードにコピー」で
-出る words.tsv 形式のファイルもそのまま渡せます。
+次のどれでも渡せます (形式は自動で見分ける):
+  - sanmi のユーザー辞書 user_dict.tsv (言語 j / z / e)
+  - 設定画面「ユーザー辞書」の「書き出し」「クリップボードにコピー」の出力
+    (言語 ja / zh / en. words.tsv と同じ形式)
+  - 以前の日本語だけの words.tsv (読み TAB 表記 ...)
 
 使い方:
   scripts/promote-user-dict [options] [user_dict.tsv | sanmi-user-words.tsv]
     --words PATH   足す先 (初期値: words.tsv)
     --cost N       足す語のコスト (初期値: 5000)
+    --lang LIST    足す言語 (初期値: ja,zh,en)
     --dry-run      書かずに、足す項目だけ表示する
 
 入力の初期値は %APPDATA%\sanmi\user_dict.tsv。
-読みがひらがなでない語は、words.tsv の決まりに合わないので足さない。
+読みが言語の決まりに合わない語は、words.tsv の決まりに合わないので足さない
+(ja: ひらがな. カタカナはひらがなにする. zh: 声調なしのピンイン, 小文字.
+ en: 打つキー, 小文字で空白なし).
 """
 import argparse
 import os
 import sys
+
+LANGS = ("ja", "zh", "en")
+NATIVE = {"j": "ja", "z": "zh", "e": "en"}
 
 
 def is_hiragana(s):
     return bool(s) and all("\u3041" <= c <= "\u3096" or c == "ー" for c in s)
 
 
+def to_hiragana(s):
+    """カタカナ (全角) をひらがなにする."""
+    return "".join(
+        chr(ord(c) - 0x60) if "\u30a1" <= c <= "\u30f6" else c for c in s.strip()
+    )
+
+
+def fix_reading(lang, reading):
+    """lang の読みの決まりに直す. 直せなければ None."""
+    if lang == "ja":
+        r = to_hiragana(reading)
+        return r if is_hiragana(r) else None
+    if lang == "zh":
+        r = "".join(c.lower() for c in reading if c.isascii() and c.isalpha())
+        return r or None
+    r = reading.strip().lower()
+    if not r or len(r) > 64 or any(c.isspace() or ord(c) < 0x20 for c in r):
+        return None
+    return r
+
+
 def read_words(path):
-    """words.tsv を (ヘッダー行, {(読み, 表記): (コスト, メモ)}) で返す."""
+    """words.tsv を (ヘッダー行, {(言語, 読み, 表記): (コスト, メモ)}) で返す."""
     head, rows = [], {}
     if not os.path.exists(path):
         return head, rows
@@ -37,18 +68,21 @@ def read_words(path):
                 head.append(line)
             continue
         cols = line.split("\t")
-        if len(cols) >= 2:
-            rows[(cols[0], cols[1])] = (
-                cols[2] if len(cols) > 2 else "",
-                cols[3] if len(cols) > 3 else "",
-            )
+        if cols[0] in LANGS and len(cols) >= 3:
+            key, rest = (cols[0], cols[1], cols[2]), cols[3:]
+        elif len(cols) >= 2:
+            # 以前の日本語だけの行
+            key, rest = ("ja", cols[0], cols[1]), cols[2:]
+        else:
+            continue
+        rows[key] = (rest[0] if rest else "", rest[1] if len(rest) > 1 else "")
     while head and not head[-1].strip():
         head.pop()
     return head, rows
 
 
 def read_user_dict(path):
-    """user_dict.tsv か, 設定画面の書き出し (words.tsv 形式) から (読み, 表記) を返す."""
+    """user_dict.tsv か, 設定画面の書き出しから (言語, 読み, 表記) を返す."""
     out = []
     native = False
     with open(path, encoding="utf-8-sig") as f:
@@ -62,14 +96,18 @@ def read_user_dict(path):
             continue
         cols = line.split("\t")
         if native:
-            if len(cols) >= 3 and cols[0] == "j":
-                out.append((cols[1], cols[2]))
+            if len(cols) >= 3 and cols[0] in NATIVE:
+                out.append((NATIVE[cols[0]], cols[1], cols[2]))
             continue
-        # words.tsv / 設定画面の書き出し: 読み TAB 表記 ...
-        if len(cols) >= 2 and is_hiragana(cols[0]):
-            out.append((cols[0], cols[1]))
-        elif len(cols) >= 3 and cols[0] == "j":
-            out.append((cols[1], cols[2]))
+        if len(cols) >= 3 and cols[0] in LANGS:
+            # words.tsv 形式 (言語 TAB 読み TAB 表記 ...)
+            out.append((cols[0], cols[1], cols[2]))
+        elif len(cols) >= 3 and cols[0] in NATIVE:
+            # 以前の .other.tsv (z / e)
+            out.append((NATIVE[cols[0]], cols[1], cols[2]))
+        elif len(cols) >= 2 and is_hiragana(to_hiragana(cols[0])):
+            # 以前の日本語だけの words.tsv
+            out.append(("ja", cols[0], cols[1]))
     return out
 
 
@@ -78,10 +116,14 @@ def main():
     ap.add_argument("user_dict", nargs="?")
     ap.add_argument("--words", default="words.tsv")
     ap.add_argument("--cost", type=int, default=5000)
+    ap.add_argument("--lang", default=",".join(LANGS))
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     if not 0 <= a.cost <= 32767:
         sys.exit("--cost は 0 から 32767 にしてください")
+    langs = [l.strip() for l in a.lang.split(",") if l.strip()]
+    if not langs or any(l not in LANGS for l in langs):
+        sys.exit("--lang は ja, zh, en のコンマ区切りにしてください")
 
     src = a.user_dict
     if not src:
@@ -93,14 +135,17 @@ def main():
     head, rows = read_words(a.words)
 
     new = []
-    for r, w in dict.fromkeys(mine):
-        if not is_hiragana(r) or not w or w != w.strip():
-            print(f"足さない (読みがひらがなでない, または表記が不正): {r}\t{w}")
-        elif (r, w) in rows:
-            print(f"足さない (words.tsv にある): {r}\t{w}")
+    for lang, r0, w in dict.fromkeys(mine):
+        if lang not in langs:
+            continue
+        r = fix_reading(lang, r0)
+        if r is None or not w or w != w.strip() or len(w.encode("utf-8")) > 255:
+            print(f"足さない ({lang} の読みか表記が不正): {lang}\t{r0}\t{w}")
+        elif (lang, r, w) in rows or (lang, r, w) in new:
+            print(f"足さない (words.tsv にある): {lang}\t{r}\t{w}")
         else:
-            new.append((r, w))
-            print(f"足す: {r}\t{w}")
+            new.append((lang, r, w))
+            print(f"足す: {lang}\t{r}\t{w}")
     print(f"{len(mine)} 件のうち {len(new)} 件を足します")
     if a.dry_run or not new:
         return
@@ -110,8 +155,8 @@ def main():
         head = ["# sanmi-dict: 手で書く単語表."]
     with open(a.words, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(head) + "\n")
-        for (r, w), (cost, note) in sorted(rows.items()):
-            cols = [r, w] + ([cost] if cost or note else []) + ([note] if note else [])
+        for (lang, r, w), (cost, note) in sorted(rows.items()):
+            cols = [lang, r, w] + ([cost] if cost or note else []) + ([note] if note else [])
             f.write("\t".join(cols) + "\n")
     print(f"{a.words} を書きました。git diff で確かめて、プルリクエストにしてください")
 

@@ -1,72 +1,76 @@
-# sanmi-dict: 手で書く単語表.
-# 形式: 読み(ひらがな) TAB 表記 [TAB コスト [TAB メモ]]
+# sanmi-dict: 手で書く単語表 (日本語・中国語・英語).
+# 形式: 言語 TAB 読み TAB 表記 [TAB コスト [TAB メモ]]
+#   言語は ja / zh / en.
+#     ja: 読みはひらがな (と長音符 ー).
+#     zh: 読みは声調なしのピンイン. 小文字の a-z だけで, 空白なし (例: zhongguo).
+#     en: 読みは打つキー. 小文字で, 空白なし (例: btw -> by the way).
 #   コストは 0 から 32767 の整数で、小さいほど先に出る. 書かなければ 5000.
-#   sanmi は、この語をほかの辞書の語とコストで混ぜて並べる.
-# # で始まる行はコメント. (読み, 表記) の順に並べ、同じ項目は二度書かない.
-あぱっち	Apache	5000
-あんしぶる	Ansible	5000
-あんそろぴっく	Anthropic	5000
-あーちりなっくす	Arch Linux	5000
-うぶんつ	Ubuntu	5000
-えいちてぃーてぃーぴー	HTTP	5000
-えいちてぃーてぃーぴーえす	HTTPS	5000
-えすえすえいち	SSH	5000
-えすきゅーらいと	SQLite	5000
-えすれぃぷ	SRE	5000
-えっくすえーあい	xAI	5000
-えぬじんくす	Nginx	5000
-えむえるおぷす	MLOps	5000
-えむしーぴー	MCP	5000
-えるえるえむ	LLM	5000
-えるえるえむおぷす	LLMOps	5000
-えんばぐ	エンバグ	5000
-えーぴーあい	API	5000
-おーぷんえーあい	OpenAI	5000
-きゅーばねてぃす	Kubernetes	5000
-ぎっとはぶ	GitHub	5000
-ぎっとはぶあくしょんず	GitHub Actions	5000
-ぎっとらぶ	GitLab	5000
-くろーど	Claude	5000
-ぐらふぁな	Grafana	5000
-ぐろっく	Grok	5000
-ことりん	Kotlin	5000
-ごーらん	Golang	5000
-しーあいしーでぃー	CI/CD	5000
-じぇみに	Gemini	5000
-じゃばすくりぷと	JavaScript	5000
-じゃんご	Django	5000
-すうぃふと	Swift	5000
-すていぶるでぃふゅーじょん	Stable Diffusion	5000
-すとりーむでっくす	Stream Deck	5000
-ずーむ	Zoom	5000
-たいぷすくりぷと	TypeScript	5000
-つきのみと	月ノ美兎
-てらふぉーむ	Terraform	5000
-てんそるふろー	TensorFlow	5000
-でびあん	Debian	5000
-でゔおぷす	DevOps	5000
-どっかー	Docker	5000
-どっかーこんぽーず	Docker Compose	5000
-なとりさな	名取さな
-にっくす	Nix	5000
-ねおぶいむ	Neovim	5000
-ねくすとじぇいえす	Next.js	5000
-ぱいそん	Python	5000
-ぱいとーち	PyTorch	5000
-ぱわーしぇる	PowerShell	5000
-ひゅーじんぐふぇいす	Hugging Face	5000
-ふぁすとえーぴーあい	FastAPI	5000
-ふらすく	Flask	5000
-ぶいえすこーど	VS Code	5000
-ぶいちゃっと	VRChat	5000
-ぶいむ	Vim	5000
-ぶいゆーじぇいえす	Vue.js	5000
-ぷろめてうす	Prometheus	5000
-べきとうせい	冪等性	5000
-ぽすとぐれす	PostgreSQL	5000
-ゆーあーるえる	URL	5000
-らぐ	RAG	5000
-らすと	Rust	5000
-りあくと	React	5000
-れでぃす	Redis	5000
-わーくつりー	worktree	5000
+#   sanmi は、この語をほかの辞書の語とコストで混ぜて並べる (英語は打った綴りの次に出る).
+# # で始まる行はコメント. (言語, 読み, 表記) の順に並べ、同じ項目は二度書かない.
+ja	あぱっち	Apache	5000
+ja	あんしぶる	Ansible	5000
+ja	あんそろぴっく	Anthropic	5000
+ja	あーちりなっくす	Arch Linux	5000
+ja	うぶんつ	Ubuntu	5000
+ja	えいちてぃーてぃーぴー	HTTP	5000
+ja	えいちてぃーてぃーぴーえす	HTTPS	5000
+ja	えすえすえいち	SSH	5000
+ja	えすきゅーらいと	SQLite	5000
+ja	えすれぃぷ	SRE	5000
+ja	えっくすえーあい	xAI	5000
+ja	えぬじんくす	Nginx	5000
+ja	えむえるおぷす	MLOps	5000
+ja	えむしーぴー	MCP	5000
+ja	えるえるえむ	LLM	5000
+ja	えるえるえむおぷす	LLMOps	5000
+ja	えんばぐ	エンバグ	5000
+ja	えーぴーあい	API	5000
+ja	おーぷんえーあい	OpenAI	5000
+ja	きゅーばねてぃす	Kubernetes	5000
+ja	ぎっとはぶ	GitHub	5000
+ja	ぎっとはぶあくしょんず	GitHub Actions	5000
+ja	ぎっとらぶ	GitLab	5000
+ja	くろーど	Claude	5000
+ja	ぐらふぁな	Grafana	5000
+ja	ぐろっく	Grok	5000
+ja	ことりん	Kotlin	5000
+ja	ごーらん	Golang	5000
+ja	しーあいしーでぃー	CI/CD	5000
+ja	じぇみに	Gemini	5000
+ja	じゃばすくりぷと	JavaScript	5000
+ja	じゃんご	Django	5000
+ja	すうぃふと	Swift	5000
+ja	すていぶるでぃふゅーじょん	Stable Diffusion	5000
+ja	すとりーむでっくす	Stream Deck	5000
+ja	ずーむ	Zoom	5000
+ja	たいぷすくりぷと	TypeScript	5000
+ja	つきのみと	月ノ美兎
+ja	てらふぉーむ	Terraform	5000
+ja	てんそるふろー	TensorFlow	5000
+ja	でびあん	Debian	5000
+ja	でゔおぷす	DevOps	5000
+ja	どっかー	Docker	5000
+ja	どっかーこんぽーず	Docker Compose	5000
+ja	なとりさな	名取さな
+ja	にっくす	Nix	5000
+ja	ねおぶいむ	Neovim	5000
+ja	ねくすとじぇいえす	Next.js	5000
+ja	ぱいそん	Python	5000
+ja	ぱいとーち	PyTorch	5000
+ja	ぱわーしぇる	PowerShell	5000
+ja	ひゅーじんぐふぇいす	Hugging Face	5000
+ja	ふぁすとえーぴーあい	FastAPI	5000
+ja	ふらすく	Flask	5000
+ja	ぶいえすこーど	VS Code	5000
+ja	ぶいちゃっと	VRChat	5000
+ja	ぶいむ	Vim	5000
+ja	ぶいゆーじぇいえす	Vue.js	5000
+ja	ぷろめてうす	Prometheus	5000
+ja	べきとうせい	冪等性	5000
+ja	ぽすとぐれす	PostgreSQL	5000
+ja	ゆーあーるえる	URL	5000
+ja	らぐ	RAG	5000
+ja	らすと	Rust	5000
+ja	りあくと	React	5000
+ja	れでぃす	Redis	5000
+ja	わーくつりー	worktree	5000
