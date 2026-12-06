@@ -1,68 +1,70 @@
-# sanmi-dict: 手で書く単語表. Mozc の辞書にも SudachiDict の追加辞書にもない語だけを置く.
-# 形式: 読み(ひらがな) TAB 表記 [TAB メモ]. # で始まる行はコメント. 読み, 表記の順に並べる.
-# すでに Mozc / SudachiDict にある語は CI が落とす (scripts/check-gaps.sh).
-あぱっち	Apache
-あんしぶる	Ansible
-あんそろぴっく	Anthropic
-あーちりなっくす	Arch Linux
-うぶんつ	Ubuntu
-えいちてぃーてぃーぴー	HTTP
-えいちてぃーてぃーぴーえす	HTTPS
-えすえすえいち	SSH
-えすきゅーらいと	SQLite
-えすれぃぷ	SRE
-えっくすえーあい	xAI
-えぬじんくす	Nginx
-えむえるおぷす	MLOps
-えむしーぴー	MCP
-えるえるえむ	LLM
-えるえるえむおぷす	LLMOps
-えんばぐ	エンバグ
-えーぴーあい	API
-おーぷんえーあい	OpenAI
-きゅーばねてぃす	Kubernetes
-ぎっとはぶ	GitHub
-ぎっとはぶあくしょんず	GitHub Actions
-ぎっとらぶ	GitLab
-くろーど	Claude
-ぐらふぁな	Grafana
-ぐろっく	Grok
-ことりん	Kotlin
-ごーらん	Golang
-しーあいしーでぃー	CI/CD
-じぇみに	Gemini
-じゃばすくりぷと	JavaScript
-じゃんご	Django
-すうぃふと	Swift
-すていぶるでぃふゅーじょん	Stable Diffusion
-すとりーむでっくす	Stream Deck
-ずーむ	Zoom
-たいぷすくりぷと	TypeScript
-てらふぉーむ	Terraform
-てんそるふろー	TensorFlow
-でびあん	Debian
-でゔおぷす	DevOps
-どっかー	Docker
-どっかーこんぽーず	Docker Compose
-にっくす	Nix
-ねおぶいむ	Neovim
-ねくすとじぇいえす	Next.js
-ぱいそん	Python
-ぱいとーち	PyTorch
-ぱわーしぇる	PowerShell
-ひゅーじんぐふぇいす	Hugging Face
-ふぁすとえーぴーあい	FastAPI
-ふらすく	Flask
-ぶいえすこーど	VS Code
-ぶいちゃっと	VRChat
-ぶいむ	Vim
-ぶいゆーじぇいえす	Vue.js
-ぷろめてうす	Prometheus
-べきとうせい	冪等性
-ぽすとぐれす	PostgreSQL
-ゆーあーるえる	URL
-らぐ	RAG
-らすと	Rust
-りあくと	React
-れでぃす	Redis
-わーくつりー	worktree
+# sanmi-dict: 手で書く単語表.
+# 形式: 読み(ひらがな) TAB 表記 [TAB コスト [TAB メモ]]
+#   コストは 0 から 32767 の整数で、小さいほど先に出る. 書かなければ 5000.
+#   sanmi は、この語をほかの辞書の語とコストで混ぜて並べる.
+# # で始まる行はコメント. (読み, 表記) の順に並べ、同じ項目は二度書かない.
+あぱっち	Apache	5000
+あんしぶる	Ansible	5000
+あんそろぴっく	Anthropic	5000
+あーちりなっくす	Arch Linux	5000
+うぶんつ	Ubuntu	5000
+えいちてぃーてぃーぴー	HTTP	5000
+えいちてぃーてぃーぴーえす	HTTPS	5000
+えすえすえいち	SSH	5000
+えすきゅーらいと	SQLite	5000
+えすれぃぷ	SRE	5000
+えっくすえーあい	xAI	5000
+えぬじんくす	Nginx	5000
+えむえるおぷす	MLOps	5000
+えむしーぴー	MCP	5000
+えるえるえむ	LLM	5000
+えるえるえむおぷす	LLMOps	5000
+えんばぐ	エンバグ	5000
+えーぴーあい	API	5000
+おーぷんえーあい	OpenAI	5000
+きゅーばねてぃす	Kubernetes	5000
+ぎっとはぶ	GitHub	5000
+ぎっとはぶあくしょんず	GitHub Actions	5000
+ぎっとらぶ	GitLab	5000
+くろーど	Claude	5000
+ぐらふぁな	Grafana	5000
+ぐろっく	Grok	5000
+ことりん	Kotlin	5000
+ごーらん	Golang	5000
+しーあいしーでぃー	CI/CD	5000
+じぇみに	Gemini	5000
+じゃばすくりぷと	JavaScript	5000
+じゃんご	Django	5000
+すうぃふと	Swift	5000
+すていぶるでぃふゅーじょん	Stable Diffusion	5000
+すとりーむでっくす	Stream Deck	5000
+ずーむ	Zoom	5000
+たいぷすくりぷと	TypeScript	5000
+てらふぉーむ	Terraform	5000
+てんそるふろー	TensorFlow	5000
+でびあん	Debian	5000
+でゔおぷす	DevOps	5000
+どっかー	Docker	5000
+どっかーこんぽーず	Docker Compose	5000
+にっくす	Nix	5000
+ねおぶいむ	Neovim	5000
+ねくすとじぇいえす	Next.js	5000
+ぱいそん	Python	5000
+ぱいとーち	PyTorch	5000
+ぱわーしぇる	PowerShell	5000
+ひゅーじんぐふぇいす	Hugging Face	5000
+ふぁすとえーぴーあい	FastAPI	5000
+ふらすく	Flask	5000
+ぶいえすこーど	VS Code	5000
+ぶいちゃっと	VRChat	5000
+ぶいむ	Vim	5000
+ぶいゆーじぇいえす	Vue.js	5000
+ぷろめてうす	Prometheus	5000
+べきとうせい	冪等性	5000
+ぽすとぐれす	PostgreSQL	5000
+ゆーあーるえる	URL	5000
+らぐ	RAG	5000
+らすと	Rust	5000
+りあくと	React	5000
+れでぃす	Redis	5000
+わーくつりー	worktree	5000

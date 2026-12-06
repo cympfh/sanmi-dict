@@ -1,32 +1,22 @@
 #!/usr/bin/env python3
 r"""sanmi のユーザー辞書 (Ctrl+R で登録した単語) を words.tsv に足す.
 
-%APPDATA%\sanmi\user_dict.tsv から日本語 (j) の単語を取り出し、すでに
-Mozc / SudachiDict (追加辞書) が持っている項目と、words.tsv にある項目を
-外して、残りを words.tsv に並べ直して書く。そのあと git で差分を見て
-プルリクエストにする。
+%APPDATA%\sanmi\user_dict.tsv から日本語 (j) の単語を取り出し、words.tsv に
+まだない項目を足して、並べ直して書く。足した語のコストは --cost (初期値 5000)。
+そのあと git で差分を見てプルリクエストにする。
 
 使い方:
   scripts/promote-user-dict [options] [user_dict.tsv]
-    --words PATH     足す先 (初期値: words.tsv)
-    --dictgen PATH   sanmi-dictgen (初期値: 環境変数 SANMI_DICTGEN, なければ PATH)
-    --main PATH      sanmi.dict (初期値: 環境変数 SANMI_MAIN_DICT,
-                     なければ C:\Program Files\sanmi\sanmi.dict)
-    --extra PATH     sanmi-ja-extra.dict (初期値: 環境変数 SANMI_EXTRA_DICT,
-                     なければ main と同じ場所)
-    --dry-run        書かずに、足す項目だけ表示する
-    --no-check       Mozc / 追加辞書にあるかどうかを調べない
+    --words PATH   足す先 (初期値: words.tsv)
+    --cost N       足す語のコスト (初期値: 5000)
+    --dry-run      書かずに、足す項目だけ表示する
 
 user_dict.tsv の初期値は %APPDATA%\sanmi\user_dict.tsv。
-sanmi-dictgen は sanmi のリポジトリで
-`cargo build --release -p sanmi-dictgen` として作れる。
+読みがひらがなでない語は、words.tsv の決まりに合わないので足さない。
 """
 import argparse
 import os
-import shutil
-import subprocess
 import sys
-import tempfile
 
 
 def is_hiragana(s):
@@ -34,7 +24,7 @@ def is_hiragana(s):
 
 
 def read_words(path):
-    """words.tsv を (ヘッダー行, {(読み, 表記): メモ}) で返す."""
+    """words.tsv を (ヘッダー行, {(読み, 表記): (コスト, メモ)}) で返す."""
     head, rows = [], {}
     if not os.path.exists(path):
         return head, rows
@@ -45,7 +35,10 @@ def read_words(path):
             continue
         cols = line.split("\t")
         if len(cols) >= 2:
-            rows[(cols[0], cols[1])] = cols[2] if len(cols) > 2 else ""
+            rows[(cols[0], cols[1])] = (
+                cols[2] if len(cols) > 2 else "",
+                cols[3] if len(cols) > 3 else "",
+            )
     while head and not head[-1].strip():
         head.pop()
     return head, rows
@@ -64,37 +57,15 @@ def read_user_dict(path):
     return out
 
 
-def covered(entries, dictgen, main, extra):
-    """Mozc / 追加辞書にすでにある (読み, 表記) の集合."""
-    with tempfile.TemporaryDirectory() as d:
-        tsv = os.path.join(d, "check.tsv")
-        with open(tsv, "w", encoding="utf-8") as f:
-            for r, w in sorted(entries):
-                f.write(f"{r}\t{w}\n")
-        cmd = [dictgen, "--ja-words-check", "-i", tsv, "--main", main]
-        if extra and os.path.exists(extra):
-            cmd += ["--extra", extra]
-        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
-        if res.returncode != 0:
-            sys.exit(f"sanmi-dictgen が失敗しました:\n{res.stderr}")
-        found = set()
-        for line in res.stdout.splitlines():
-            cols = line.split("\t")
-            if len(cols) >= 2:
-                found.add((cols[0], cols[1]))
-        return found
-
-
 def main():
-    ap = argparse.ArgumentParser(add_help=True)
+    ap = argparse.ArgumentParser()
     ap.add_argument("user_dict", nargs="?")
     ap.add_argument("--words", default="words.tsv")
-    ap.add_argument("--dictgen")
-    ap.add_argument("--main")
-    ap.add_argument("--extra")
+    ap.add_argument("--cost", type=int, default=5000)
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--no-check", action="store_true")
     a = ap.parse_args()
+    if not 0 <= a.cost <= 32767:
+        sys.exit("--cost は 0 から 32767 にしてください")
 
     src = a.user_dict
     if not src:
@@ -105,47 +76,27 @@ def main():
     mine = read_user_dict(src)
     head, rows = read_words(a.words)
 
-    skipped = {"読みがひらがなでない": [], "words.tsv にある": [], "Mozc / SudachiDict にある": []}
     new = []
     for r, w in dict.fromkeys(mine):
         if not is_hiragana(r) or not w or w != w.strip():
-            skipped["読みがひらがなでない"].append((r, w))
+            print(f"足さない (読みがひらがなでない, または表記が不正): {r}\t{w}")
         elif (r, w) in rows:
-            skipped["words.tsv にある"].append((r, w))
+            print(f"足さない (words.tsv にある): {r}\t{w}")
         else:
             new.append((r, w))
-
-    if new and not a.no_check:
-        dictgen = a.dictgen or os.environ.get("SANMI_DICTGEN") or shutil.which("sanmi-dictgen")
-        main_dict = a.main or os.environ.get("SANMI_MAIN_DICT") or r"C:\Program Files\sanmi\sanmi.dict"
-        extra = a.extra or os.environ.get("SANMI_EXTRA_DICT") or os.path.join(
-            os.path.dirname(main_dict), "sanmi-ja-extra.dict"
-        )
-        if not dictgen or not os.path.exists(main_dict):
-            sys.exit(
-                "sanmi-dictgen と sanmi.dict が見つかりません。--dictgen と --main で指すか、"
-                "--no-check でそのまま足してください"
-            )
-        already = covered(new, dictgen, main_dict, extra)
-        skipped["Mozc / SudachiDict にある"] = sorted(already)
-        new = [e for e in new if e not in already]
-
-    for why, items in skipped.items():
-        for r, w in items:
-            print(f"外した ({why}): {r}\t{w}")
-    for r, w in new:
-        print(f"足す: {r}\t{w}")
+            print(f"足す: {r}\t{w}")
     print(f"{len(mine)} 件のうち {len(new)} 件を足します")
     if a.dry_run or not new:
         return
     for e in new:
-        rows[e] = ""
+        rows[e] = (str(a.cost), "")
     if not head:
         head = ["# sanmi-dict: 手で書く単語表."]
     with open(a.words, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(head) + "\n")
-        for (r, w), note in sorted(rows.items()):
-            f.write(f"{r}\t{w}" + (f"\t{note}" if note else "") + "\n")
+        for (r, w), (cost, note) in sorted(rows.items()):
+            cols = [r, w] + ([cost] if cost or note else []) + ([note] if note else [])
+            f.write("\t".join(cols) + "\n")
     print(f"{a.words} を書きました。git diff で確かめて、プルリクエストにしてください")
 
 

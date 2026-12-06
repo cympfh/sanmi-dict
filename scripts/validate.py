@@ -2,7 +2,8 @@
 """words.tsv の形式を確かめる.
 
 - 空行と # で始まる行は読み飛ばす
-- 各行は 読み TAB 表記 [TAB メモ]
+- 各行は 読み TAB 表記 [TAB コスト [TAB メモ]]
+- コストは 0 から 32767 の整数 (空でもよい)
 - 読みはひらがな (と長音符 ー) だけ
 - 表記の前後に空白がない
 - (読み, 表記) の順に並んでいる
@@ -32,10 +33,13 @@ def main():
         if not line.strip() or line.startswith("#"):
             continue
         cols = line.split("\t")
-        if len(cols) < 2 or len(cols) > 3:
-            errors.append(f"{PATH}:{n}: 読み TAB 表記 [TAB メモ] の形にしてください")
+        if len(cols) < 2 or len(cols) > 4:
+            errors.append(f"{PATH}:{n}: 読み TAB 表記 [TAB コスト [TAB メモ]] の形にしてください")
             continue
         reading, word = cols[0], cols[1]
+        cost = cols[2].strip() if len(cols) > 2 else ""
+        if cost and not (cost.isascii() and cost.isdigit() and int(cost) <= 32767):
+            errors.append(f"{PATH}:{n}: コストは 0 から 32767 の整数にしてください: {cost!r}")
         if not is_hiragana(reading):
             errors.append(f"{PATH}:{n}: 読みはひらがなだけにしてください: {reading!r}")
         if not word or word != word.strip():

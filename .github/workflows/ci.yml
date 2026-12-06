@@ -1,6 +1,6 @@
 name: CI
 
-# words.tsv を確かめ、sanmi の辞書ビルダーで sanmi-dict.dict を作る.
+# words.tsv の形式を確かめ、sanmi の辞書ビルダー (sanmi-dictgen) で sanmi-dict.dict を作る.
 # main に words.tsv の変更が入ると、同じ内容でリリースも作る (publish).
 
 on:
@@ -26,7 +26,7 @@ jobs:
       - run: python3 scripts/validate.py words.tsv
 
   build:
-    name: 辞書を作る (Mozc / SudachiDict にある項目は落とす)
+    name: 辞書を作る
     runs-on: ubuntu-latest
     needs: validate
     steps:
@@ -37,22 +37,17 @@ jobs:
           ref: main
           path: sanmi
       - uses: dtolnay/rust-toolchain@stable
-      - name: Cache SudachiDict sources
-        uses: actions/cache@v6
-        with:
-          path: sanmi/target/sudachi-*/*.zip
-          key: sudachi-${{ hashFiles('sanmi/tools/sudachi_version.txt') }}
-      - name: Mozc 辞書と追加辞書 (SudachiDict) を作る
-        working-directory: sanmi
-        run: tools/build_ja_extra_dict.sh
       - name: sanmi-dictgen を作る
         working-directory: sanmi
         run: cargo build --release -p sanmi-dictgen
-      - name: Mozc / SudachiDict にすでにある項目がないか確かめる
+      - name: sanmi.dict (品詞 ID の元) を最新の sanmi のリリースから取る
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          sanmi/target/release/sanmi-dictgen --ja-words-check -i words.tsv \
-            --main sanmi/target/dict/sanmi.dict \
-            --extra sanmi/target/dict/sanmi-ja-extra.dict --strict
+          mkdir -p base
+          gh release download --repo cympfh/sanmi --pattern 'sanmi-*-windows-x64.zip' --dir base
+          unzip -j -o base/sanmi-*-windows-x64.zip '*/sanmi.dict' -d base
+          ls -l base/sanmi.dict
       - name: 版を決める
         id: version
         env:
@@ -69,9 +64,8 @@ jobs:
       - name: sanmi-dict.dict を作る
         run: |
           mkdir -p out
-          MOZC=$(ls -d sanmi/target/mozc-*)
-          sanmi/target/release/sanmi-dictgen --ja-words -i words.tsv --mozc "$MOZC" \
-            --main sanmi/target/dict/sanmi.dict \
+          sanmi/target/release/sanmi-dictgen --ja-words -i words.tsv \
+            --main base/sanmi.dict \
             --meta "version=${{ steps.version.outputs.version }}" \
             --meta "sanmi=$(git -C sanmi rev-parse --short HEAD)" \
             -o out/sanmi-dict.dict
